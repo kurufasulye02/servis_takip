@@ -64,7 +64,7 @@ class Sidebar(QFrame): # QWidget yerine QFrame kullanıyoruz
         layout.addStretch(1)
 
         # Alt bilgi
-        footer = QLabel("v0.1  •  Canlı Tema")
+        footer = QLabel("Canlı Tema")
         footer.setStyleSheet(f"color:{COLORS['muted']}; font-size:11px; padding:0 20px 20px 20px;")
         layout.addWidget(footer)
 
