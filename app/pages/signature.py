@@ -1,6 +1,7 @@
 # app/pages/signature.py
 
 import calendar
+import datetime
 import os
 import re
 from PySide6.QtWidgets import (
@@ -16,6 +17,7 @@ from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 from PySide6.QtCore import Qt, QMarginsF, QRectF, QDate
 from app.theme import COLORS, BTN_PRIMARY, BTN_ACCENT
 from app.database import get_connection
+from app.widgets.donem_secici import AyYilSecici, TarihAraligi
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
          "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -61,7 +63,8 @@ def _satir_dict(row):
     return {k: row[k] for k in row.keys()} if row else {}
 
 
-def veri_getir(guzergah_id, ay, yil):
+def veri_getir(guzergah_id, ay, yil, baslangic=None, bitis=None):
+    """baslangic/bitis (datetime.date) verilmezse ayın tamamı kullanılır."""
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Ayarlar WHERE id=1")
@@ -84,15 +87,25 @@ def veri_getir(guzergah_id, ay, yil):
         "mudur_adi": al(ayar, "mudur", "................................"),   # Ana Sayfa > Müdür
         "mudur_unvan": al(ayar, "mudur_unvan", "Okul Müdürü"),
         "ay": ay, "yil": yil,
+        "tarihler": tarih_listesi(ay, yil, baslangic, bitis),
+        "aralik_mi": baslangic is not None,
     }
+
+
+def tarih_listesi(ay, yil, baslangic=None, bitis=None):
+    if baslangic is None or bitis is None:
+        baslangic = datetime.date(yil, ay, 1)
+        bitis = datetime.date(yil, ay, calendar.monthrange(yil, ay)[1])
+    gun = (bitis - baslangic).days + 1
+    return [baslangic + datetime.timedelta(days=i) for i in range(max(1, min(gun, 31)))]
 
 
 class ImzaCizici:
     def __init__(self, veri):
         self.v = veri
         self.k = 1.0
-        gun_sayisi = calendar.monthrange(veri["yil"], veri["ay"])[1]
-        # Ay 31 günden kısaysa fazla gün satırları atlanır, alt kısım yukarı kayar
+        gun_sayisi = len(veri["tarihler"])
+        # 31 günden az ise fazla gün satırları atlanır, alt kısım yukarı kayar
         self.son_gun_satiri = ILK_GUN_SATIRI + gun_sayisi - 1
 
         # Excel birimleri -> mm (ölçeklenmemiş)
@@ -189,9 +202,16 @@ class ImzaCizici:
         rc = h("K", 2); self.kutu(p, rc, sag=False)
         self.yazi(p, rc, "AY/YIL", TIMES, 11, bold=True, hizala=Qt.AlignLeft)
         rc = h("L", 2); self.kutu(p, rc)
-        self.yazi(p, rc, AYLAR[ay - 1], NARROW, 10, bold=True)
+        tarihler = v["tarihler"]
+        ilk, son = tarihler[0], tarihler[-1]
+        if v["aralik_mi"]:
+            ay_metni = f"{ilk:%d.%m}–{son:%d.%m}"
+            yil_metni = str(ilk.year) if ilk.year == son.year else f"{ilk.year}-{son.year}"
+        else:
+            ay_metni, yil_metni = AYLAR[ay - 1], str(yil)
+        self.yazi(p, rc, ay_metni, NARROW, 10, bold=True)
         rc = h("M", 2); self.kutu(p, rc)
-        self.yazi(p, rc, str(yil), TIMES, 11, bold=True)
+        self.yazi(p, rc, yil_metni, TIMES, 11, bold=True)
 
         rc = h("G", 3, "K", 3); self.kutu(p, rc, DOLGU_SEFTALI)
         self.yazi(p, rc, v["sofor"], TIMES, 12)
@@ -227,13 +247,14 @@ class ImzaCizici:
         self.yazi(p, rc, "AÇIKLAMALAR", CALIBRI, 12)
 
         # --- Gün satırları ---
-        for gun in range(1, self.son_gun_satiri - ILK_GUN_SATIRI + 2):
-            r = ILK_GUN_SATIRI + gun - 1
-            hg = calendar.weekday(yil, ay, gun)
+        ay_gecisi = ilk.month != son.month     # aralık iki aya yayılıyorsa gün.ay yaz
+        for i, tarih in enumerate(tarihler):
+            r = ILK_GUN_SATIRI + i
+            hg = tarih.weekday()
             if hg >= 5:
                 p.fillRect(h("C", r, "M", r), DOLGU_HAFTASONU)
             rc = h("C", r); self.kutu(p, rc, sag=False)
-            self.yazi(p, rc, f"{gun:02d}", NARROW, 10, bold=True)
+            self.yazi(p, rc, f"{tarih:%d.%m}" if ay_gecisi else f"{tarih:%d}", NARROW, 10, bold=True)
             rc = h("D", r); self.kutu(p, rc, sol=False)
             self.yazi(p, rc, GUNLER[hg], NARROW, 10, bold=True, hizala=Qt.AlignLeft)
             for c in SUTUNLAR[2:]:
@@ -255,7 +276,7 @@ class ImzaCizici:
                   hizala=Qt.AlignLeft)
 
         self.yazi(p, h("H", R(45), "J", R(45)), "UYGUNDUR", CALIBRI, 11)
-        self.yazi(p, h("H", R(46), "J", R(46)), f"……/……/{yil}", CALIBRI, 11)
+        self.yazi(p, h("H", R(46), "J", R(46)), f"……/……/{son.year}", CALIBRI, 11)
         self.yazi(p, h("H", R(49), "J", R(49)), v["mudur_adi"], CALIBRI, 11)
         self.yazi(p, h("H", R(50), "J", R(50)), v["mudur_unvan"], CALIBRI, 11)
 
@@ -298,7 +319,9 @@ class OnizlemeAlani(QScrollArea):
         self.resimler = []
         while self.lay.count():
             w = self.lay.takeAt(0).widget()
-            if w: w.deleteLater()
+            if w:
+                w.hide()          # silinene kadar eski sayfa görüntüsü üstte kalmasın
+                w.deleteLater()
 
     def mesaj(self, metin):
         self.temizle()
@@ -336,23 +359,16 @@ class SignaturePage(QWidget):
         main_layout.setSpacing(16)
 
         top_layout = QHBoxLayout()
-        stil = "padding: 6px; border: 1px solid #CBD5E0; border-radius: 4px;"
 
-        top_layout.addWidget(QLabel("Ay:"))
-        self.combo_ay = QComboBox()
-        self.combo_ay.setStyleSheet(stil)
-        self.combo_ay.addItems(AYLAR)
-        self.combo_ay.setCurrentIndex(QDate.currentDate().month() - 1)
-        self.combo_ay.currentIndexChanged.connect(self.onizleme_guncelle)
-        top_layout.addWidget(self.combo_ay)
+        self.donem = AyYilSecici()
+        self.donem.degisti.connect(self._ay_degisti)
+        top_layout.addWidget(self.donem)
 
-        top_layout.addWidget(QLabel("Yıl:"))
-        self.spin_yil = QSpinBox()
-        self.spin_yil.setRange(2020, 2050)
-        self.spin_yil.setValue(QDate.currentDate().year())
-        self.spin_yil.setStyleSheet(stil)
-        self.spin_yil.valueChanged.connect(self.onizleme_guncelle)
-        top_layout.addWidget(self.spin_yil)
+        self.tarih_araligi = TarihAraligi()
+        self.tarih_araligi.ay_ayarla(self.donem.ay(), self.donem.yil())
+        self.tarih_araligi.degisti.connect(self.onizleme_guncelle)
+        top_layout.addSpacing(8)
+        top_layout.addWidget(self.tarih_araligi)
 
         top_layout.addStretch()
 
@@ -497,8 +513,22 @@ class SignaturePage(QWidget):
         c = self.cizici_olustur(self.onizleme_id)
         self.onizleme.goster([c.resim(dpi=150)])
 
+    def _ay_degisti(self, ay, yil):
+        self.tarih_araligi.ay_ayarla(ay, yil)    # aralık tarihleri yeni ayın başı/sonuna çekilir
+        self.onizleme_guncelle()
+
+    def _aralik(self):
+        return self.tarih_araligi.aralik() or (None, None)
+
+    def _donem_etiketi(self):
+        bas, bit = self._aralik()
+        if bas:
+            return f"{bas:%d.%m.%Y}-{bit:%d.%m.%Y}"
+        return f"{self.donem.ay_adi()}_{self.donem.yil()}"
+
     def cizici_olustur(self, guzergah_id):
-        return ImzaCizici(veri_getir(guzergah_id, self.combo_ay.currentIndex() + 1, self.spin_yil.value()))
+        bas, bit = self._aralik()
+        return ImzaCizici(veri_getir(guzergah_id, self.donem.ay(), self.donem.yil(), bas, bit))
 
     def _secilenleri_al(self):
         secilen = self.secili_idler()
@@ -518,7 +548,7 @@ class SignaturePage(QWidget):
     def save_as_pdf(self):
         secilen = self._secilenleri_al()
         if not secilen: return
-        ay_yil = f"{self.combo_ay.currentText()}_{self.spin_yil.value()}"
+        ay_yil = self._donem_etiketi()
 
         ayri = False
         if len(secilen) > 1:

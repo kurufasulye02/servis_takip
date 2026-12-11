@@ -26,11 +26,11 @@ class StudentsPage(QWidget):
         
         btn_layout = QHBoxLayout()
         
-        self.btn_eokul = QPushButton("📥 e-Okul Raporu Yükle (.XLS)")
+        self.btn_eokul = QPushButton("📥 e-Okul Taşımalı Öğrenci Raporu Yükle (.XLS)")
         self.btn_eokul.setStyleSheet(BTN_ACCENT)
         self.btn_eokul.clicked.connect(self._yukle_eokul)
         
-        self.btn_meb = QPushButton("📥 MEB Raporu Yükle (.XLSX)")
+        self.btn_meb = QPushButton("📥 Çatı Yazılım Raporu Yükle (.XLSX)")
         self.btn_meb.setStyleSheet(BTN_PRIMARY)
         self.btn_meb.clicked.connect(self._yukle_meb)
         

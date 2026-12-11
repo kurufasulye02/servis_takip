@@ -2,11 +2,12 @@
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel, QGridLayout,
-    QGroupBox, QLineEdit, QPushButton, QMessageBox
+    QGroupBox, QLineEdit, QPushButton, QMessageBox, QTextBrowser
 )
 from PySide6.QtCore import Qt
 from app.database import get_connection
 from app.theme import COLORS, BTN_PRIMARY, BTN_ACCENT
+from app.kullanim_kilavuzu import KILAVUZ_HTML
 
 
 class _Card(QFrame):
@@ -110,7 +111,18 @@ class DashboardPage(QWidget):
         
         info_lay.addWidget(self.lbl_hosgeldin)
         info_lay.addWidget(self.lbl_durum)
-        info_lay.addStretch(1)
+
+        # --- Kullanım kılavuzu (kaydırılabilir) ---
+        lbl_kilavuz = QLabel("📘 Nasıl Kullanılır? — Adım Adım")
+        lbl_kilavuz.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {COLORS['primary']}; margin-top: 6px;")
+        info_lay.addWidget(lbl_kilavuz)
+
+        self.kilavuz = QTextBrowser()
+        self.kilavuz.setOpenExternalLinks(True)
+        self.kilavuz.setStyleSheet("QTextBrowser { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 12px; }")
+        self.kilavuz.document().setDocumentMargin(8)
+        self.kilavuz.setHtml(KILAVUZ_HTML)
+        info_lay.addWidget(self.kilavuz, 1)
         
         root.addWidget(self.info_panel, 1)
 
