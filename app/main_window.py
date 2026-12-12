@@ -20,6 +20,7 @@ from app.pages.students import StudentsPage
 from app.pages.placeholder import PlaceholderPage
 from app.pages.attendance import AttendancePage
 from app.pages.signature import SignaturePage
+from app.pages.tracking import NormalTakipPage, OzelEgitimTakipPage
 from app.pages.inspection import InspectionPage
 from app.pages.documents import DocumentsPage
 from app.pages.settings import SettingsPage
@@ -93,9 +94,11 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(StudentsPage())            # 3: Öğrenciler
         self.stack.addWidget(AttendancePage())          # 4: Öğrenci Yoklama Çizelgesi
         self.stack.addWidget(SignaturePage())           # 5: Şoför İmza Çizelgesi
-        self.stack.addWidget(InspectionPage())          # 6: DENETİM MODÜLÜ (YENİ)
-        self.stack.addWidget(DocumentsPage())           # 7: Çıktılar
-        self.stack.addWidget(SettingsPage())            # 8: Ayarlar
+        self.stack.addWidget(NormalTakipPage())         # 6: Aylık Taşıma Takibi › Normal Taşıma
+        self.stack.addWidget(OzelEgitimTakipPage())     # 7: Aylık Taşıma Takibi › Özel Eğitim Taşıma
+        self.stack.addWidget(InspectionPage())          # 8: Denetim Modülü
+        self.stack.addWidget(DocumentsPage())           # 9: Çıktılar
+        self.stack.addWidget(SettingsPage())            # 10: Ayarlar
                    
         right_layout.addWidget(self.stack, 1)
 
@@ -132,9 +135,11 @@ class MainWindow(QMainWindow):
             "Taşımalı öğrenci kayıtları ve eşleştirmeleri",      # 3: Öğrenciler
             "Günlük servis biniş/iniş takibi",                   # 4: Öğrenci Yoklama
             "Aylık şoför imza ve hakediş föyleri",               # 5: Şoför İmza
-            "Okul servis aracı denetim formu",                   # 6: Denetim Modülü
-            "Belge ve rapor yazdırma merkezi",                   # 7: Çıktılar
-            "Sistem ayarları ve veritabanı işlemleri"            # 8: Ayarlar
+            "Normal taşıma yapan sorumlu taşıtların aylık takip çizelgesi",          # 6: Normal Taşıma
+            "Özel eğitim taşıtları ve rehber personelin aylık takip çizelgesi",      # 7: Özel Eğitim Taşıma
+            "Okul servis aracı denetim formu",                   # 8: Denetim Modülü
+            "Belge ve rapor yazdırma merkezi",                   # 9: Çıktılar
+            "Sistem ayarları ve veritabanı işlemleri"            # 10: Ayarlar
         ]
         if idx < len(subtitles):
             self.page_sub.setText(subtitles[idx])

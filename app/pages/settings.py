@@ -146,7 +146,7 @@ class SettingsPage(QWidget):
 # veritabanına bağlı olduğu için Windows dosyayı kilitliyor (WinError 32).
 # Bunun yerine SQLite'ın kendi yedekleme (backup) API'si ve SQL komutları kullanılıyor.
 # ----------------------------------------------------------------------
-VERI_TABLOLARI = ["Ogrenciler", "Araclar", "Guzergahlar", "Okullar"]   # silme sırası (bağımlılık)
+VERI_TABLOLARI = ["TakipGunleri", "TakipNotlari", "RehberGunleri", "RehberNotlari", "Ogrenciler", "Araclar", "Guzergahlar", "Okullar"]   # silme sırası (bağımlılık)
 
 
 def veritabani_yedekle(hedef_yol):

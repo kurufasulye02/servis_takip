@@ -133,9 +133,9 @@ class RoutesPage(QWidget):
 
         # ==================== TABLO ====================
         self.table = QTableWidget()
-        self.table.setColumnCount(5)
+        self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
-            "Seç", "Güzergah Kodu", "Güzergah Adı", "Öğrenci Sayısı", "Araç Sayısı"
+            "Seç", "Güzergah Kodu", "Güzergah Adı", "Öğrenci Sayısı", "Araç Sayısı", "Özel Eğitim"
         ])
         
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
@@ -143,6 +143,8 @@ class RoutesPage(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        self.table.itemChanged.connect(self._ozel_egitim_degisti)
         
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -162,13 +164,14 @@ class RoutesPage(QWidget):
         self.load_data()
 
     def load_data(self):
+        self.table.blockSignals(True)
         self.table.setRowCount(0)
         conn = get_connection()
         cursor = conn.cursor()
         
         query = """
             SELECT 
-                g.id, g.guzergah_kodu, g.guzergah_adi,
+                g.id, g.guzergah_kodu, g.guzergah_adi, COALESCE(g.ozel_egitim, 0) AS ozel_egitim,
                 (SELECT COUNT(*) FROM Ogrenciler o WHERE o.guzergah_id = g.id) as ogr_sayisi,
                 (SELECT COUNT(*) FROM Araclar a WHERE a.guzergah_id = g.id) as arac_sayisi
             FROM Guzergahlar g
@@ -195,7 +198,24 @@ class RoutesPage(QWidget):
             
             self.table.setItem(row_idx, 3, QTableWidgetItem(str(row['ogr_sayisi'])))
             self.table.setItem(row_idx, 4, QTableWidgetItem(str(row['arac_sayisi'])))
+
+            ozel = QTableWidgetItem()
+            ozel.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
+            ozel.setCheckState(Qt.Checked if row['ozel_egitim'] else Qt.Unchecked)
+            ozel.setToolTip("İşaretlenirse bu güzergah Aylık Taşıma Takibi'nde 'Özel Eğitim Taşıma' bölümünde izlenir")
+            self.table.setItem(row_idx, 5, ozel)
             
+        conn.close()
+        self.table.blockSignals(False)
+
+    def _ozel_egitim_degisti(self, item):
+        if item.column() != 5:
+            return
+        g_id = self.table.item(item.row(), 2).data(Qt.UserRole)
+        conn = get_connection()
+        conn.execute("UPDATE Guzergahlar SET ozel_egitim = ? WHERE id = ?",
+                     (1 if item.checkState() == Qt.Checked else 0, g_id))
+        conn.commit()
         conn.close()
 
     def _on_row_selected(self):

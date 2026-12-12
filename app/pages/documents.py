@@ -16,6 +16,7 @@ from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 from PySide6.QtCore import Qt, QMarginsF, QRectF, QDate
 from app.theme import COLORS, BTN_PRIMARY, BTN_ACCENT, BTN_GRAY
 from app.database import get_connection
+from app.widgets.donem_secici import AyYilSecici, TarihAraligi
 from app.pages.signature import ImzaCizici, veri_getir as imza_veri_getir, a4_dikey_printer
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -349,16 +350,8 @@ class DocumentsPage(QWidget):
         lay = QVBoxLayout(self.tab_yoklama)
         lay.setContentsMargins(16, 16, 16, 16)
         top_lay = QHBoxLayout()
-        top_lay.addWidget(QLabel("Ay:"))
-        self.combo_ay_yok = QComboBox()
-        self.combo_ay_yok.addItems(AYLAR)
-        self.combo_ay_yok.setCurrentIndex(QDate.currentDate().month() - 1)
-        top_lay.addWidget(self.combo_ay_yok)
-        top_lay.addWidget(QLabel("Yıl:"))
-        self.spin_yil_yok = QSpinBox()
-        self.spin_yil_yok.setRange(2020, 2050)
-        self.spin_yil_yok.setValue(QDate.currentDate().year())
-        top_lay.addWidget(self.spin_yil_yok)
+        self.donem_yok = AyYilSecici()
+        top_lay.addWidget(self.donem_yok)
         top_lay.addStretch()
         lay.addLayout(top_lay)
         btn_lay = QHBoxLayout()
@@ -401,9 +394,8 @@ class DocumentsPage(QWidget):
         if not ids:
             QMessageBox.warning(self, "Uyarı", "Lütfen en az bir güzergah seçin.")
             return
-        ay = self.combo_ay_yok.currentIndex() + 1
-        yil = self.spin_yil_yok.value()
-        yol, _ = QFileDialog.getSaveFileName(self, "Kaydet", "Yoklama_Cizelgeleri.pdf", "PDF (*.pdf)")
+        ay, yil = self.donem_yok.ay(), self.donem_yok.yil()
+        yol, _ = QFileDialog.getSaveFileName(self, "Kaydet", f"Yoklama_Cizelgeleri_{self.donem_yok.ay_adi()}_{yil}.pdf", "PDF (*.pdf)")
         if not yol: return
         printer = QPrinter(QPrinter.HighResolution)
         printer.setOutputFormat(QPrinter.PdfFormat)
@@ -432,16 +424,13 @@ class DocumentsPage(QWidget):
         lay = QVBoxLayout(self.tab_imza)
         lay.setContentsMargins(16, 16, 16, 16)
         top_lay = QHBoxLayout()
-        top_lay.addWidget(QLabel("Ay:"))
-        self.combo_ay_imza = QComboBox()
-        self.combo_ay_imza.addItems(AYLAR)
-        self.combo_ay_imza.setCurrentIndex(QDate.currentDate().month() - 1)
-        top_lay.addWidget(self.combo_ay_imza)
-        top_lay.addWidget(QLabel("Yıl:"))
-        self.spin_yil_imza = QSpinBox()
-        self.spin_yil_imza.setRange(2020, 2050)
-        self.spin_yil_imza.setValue(QDate.currentDate().year())
-        top_lay.addWidget(self.spin_yil_imza)
+        self.donem_imza = AyYilSecici()
+        top_lay.addWidget(self.donem_imza)
+        self.aralik_imza = TarihAraligi()
+        self.aralik_imza.ay_ayarla(self.donem_imza.ay(), self.donem_imza.yil())
+        self.donem_imza.degisti.connect(self.aralik_imza.ay_ayarla)   # ay değişince aralık o aya çekilir
+        top_lay.addSpacing(8)
+        top_lay.addWidget(self.aralik_imza)
         top_lay.addStretch()
         lay.addLayout(top_lay)
         btn_lay = QHBoxLayout()
@@ -482,9 +471,10 @@ class DocumentsPage(QWidget):
         if not ids:
             QMessageBox.warning(self, "Uyarı", "Lütfen en az bir güzergah seçin.")
             return
-        ay = self.combo_ay_imza.currentIndex() + 1
-        yil = self.spin_yil_imza.value()
-        yol, _ = QFileDialog.getSaveFileName(self, "Kaydet", "Imza_Foyleri.pdf", "PDF (*.pdf)")
+        ay, yil = self.donem_imza.ay(), self.donem_imza.yil()
+        bas, bit = self.aralik_imza.aralik() or (None, None)
+        donem = f"{bas:%d.%m.%Y}-{bit:%d.%m.%Y}" if bas else f"{self.donem_imza.ay_adi()}_{yil}"
+        yol, _ = QFileDialog.getSaveFileName(self, "Kaydet", f"Imza_Foyleri_{donem}.pdf", "PDF (*.pdf)")
         if not yol: return
         printer = QPrinter(QPrinter.HighResolution)
         printer.setOutputFormat(QPrinter.PdfFormat)
@@ -498,7 +488,7 @@ class DocumentsPage(QWidget):
         ilk = True
         for i, gid in enumerate(ids):
             if not ilk: printer.newPage()
-            cizici = ImzaCizici(imza_veri_getir(gid, ay, yil))
+            cizici = ImzaCizici(imza_veri_getir(gid, ay, yil, bas, bit))
             cizici.k = p.device().logicalDpiX() / 25.4
             cizici.ciz(p)
             ilk = False

@@ -109,6 +109,47 @@ def init_db():
 
     _sutun_ekle(cursor, "Araclar", "model_yili", "TEXT")
 
+    # --- Aylık Taşıma Takibi ---
+    _sutun_ekle(cursor, "Guzergahlar", "ozel_egitim", "INTEGER DEFAULT 0")   # özel eğitim taşıması mı
+    _sutun_ekle(cursor, "Araclar", "sorumlu", "INTEGER DEFAULT 0")   # okul bu taşıttan sorumlu mu
+    _sutun_ekle(cursor, "Araclar", "sira", "INTEGER")                # ihaledeki hat sırası
+    _sutun_ekle(cursor, "Araclar", "rehber_ad", "TEXT")              # rehber personel (varsa)
+    _sutun_ekle(cursor, "Araclar", "rehber_tc", "TEXT")
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS RehberGunleri (
+            arac_id INTEGER NOT NULL,
+            tarih   TEXT    NOT NULL,
+            deger   TEXT    NOT NULL,
+            PRIMARY KEY (arac_id, tarih)
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS RehberNotlari (
+            arac_id INTEGER NOT NULL,
+            yil     INTEGER NOT NULL,
+            ay      INTEGER NOT NULL,
+            notu    TEXT,
+            PRIMARY KEY (arac_id, yil, ay)
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS TakipGunleri (
+            arac_id INTEGER NOT NULL,
+            tarih   TEXT    NOT NULL,          -- 'YYYY-MM-DD'
+            deger   TEXT    NOT NULL,          -- '+' taşıma yapıldı, '-' yapılmadı
+            PRIMARY KEY (arac_id, tarih)
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS TakipNotlari (
+            arac_id INTEGER NOT NULL,
+            yil     INTEGER NOT NULL,
+            ay      INTEGER NOT NULL,
+            notu    TEXT,
+            PRIMARY KEY (arac_id, yil, ay)
+        )
+    """)
+
     # Eski sürümlerde boş TC '' olarak kaydediliyordu -> UNIQUE çakışması. NULL'a çevir.
     cursor.execute("UPDATE Ogrenciler SET tc_kimlik = NULL WHERE TRIM(COALESCE(tc_kimlik, '')) = ''")
     

@@ -70,6 +70,49 @@ QPushButton#NavButton:checked {{
     font-weight: 600;
 }}
 
+QPushButton#NavGroup {{
+    background-color: transparent;
+    color: #CBD5E0;
+    text-align: left;
+    padding: 12px 16px;
+    border: none;
+    border-left: 4px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+}}
+QPushButton#NavGroup:hover {{
+    background-color: {COLORS['primary_hover']};
+    color: white;
+}}
+QPushButton#NavGroup[aktif="true"] {{
+    color: white;
+    font-weight: 600;
+    border-left: 4px solid {COLORS['accent']};
+}}
+QWidget#NavSubBox {{
+    background-color: {COLORS['primary_dark']};
+}}
+QPushButton#SubNavButton {{
+    background-color: transparent;
+    color: #A9B8C9;
+    text-align: left;
+    padding: 10px 16px 10px 40px;
+    border: none;
+    border-left: 4px solid transparent;
+    font-size: 13px;
+    font-weight: 500;
+}}
+QPushButton#SubNavButton:hover {{
+    background-color: {COLORS['primary_hover']};
+    color: white;
+}}
+QPushButton#SubNavButton:checked {{
+    background-color: {COLORS['primary_hover']};
+    color: white;
+    border-left: 4px solid {COLORS['accent']};
+    font-weight: 600;
+}}
+
 /* ---------- Header ---------- */
 QWidget#Header {{
     background-color: {COLORS['surface']};

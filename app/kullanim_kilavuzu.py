@@ -60,7 +60,7 @@ Araç atanmamış veya öğrencisi olmayan güzergahlar burada görünür.</p>
       Bir satıra tıkladığınızda sağda önizlemesi görünür.</li>
   <li><b>Seçilenleri PDF Yap</b> ya da <b>Seçilenleri Yazdır</b>'a basın. Birden fazla güzergah seçtiyseniz
       <b>tek PDF</b> veya <b>her güzergah ayrı PDF</b> seçeneklerinden birini seçin.</li>
-  <li>Aynı işlemi <b>Şoför İmza Çizelgesi</b> sekmesinde tekrarlayın.</li>
+  <li>Aynı işlemi <b>Şoför İmza Çizelgesi</b> sekmesinde tekrarlayın. Doğrudan temin ile yürütülen ya da farklı bir sebeple eksik yapılacak taşıma işlemlerinde tarih aralığını seçerek listenizde gereksiz satırları kaldırabilirsiniz.</li>
 </ol>
 <p class="ipucu">Tek PDF yazıcıdan hepsini bir seferde basmak için, ayrı PDF'ler ise şoförlere veya ilgili okula
 göndermek için uygundur.</p>

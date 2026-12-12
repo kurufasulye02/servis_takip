@@ -18,6 +18,7 @@ from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 from PySide6.QtCore import Qt, QMarginsF, QRectF, QDate
 from app.theme import COLORS, BTN_PRIMARY, BTN_ACCENT
 from app.database import get_connection
+from app.widgets.donem_secici import AyYilSecici
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
          "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -293,6 +294,7 @@ class OnizlemeAlani(QScrollArea):
         while self.lay.count():
             w = self.lay.takeAt(0).widget()
             if w:
+                w.hide()          # silinene kadar eski sayfa görüntüsü üstte kalmasın
                 w.deleteLater()
 
     def mesaj(self, metin):
@@ -333,23 +335,9 @@ class AttendancePage(QWidget):
 
         # --- Üst bar: Ay / Yıl / butonlar ---
         top_layout = QHBoxLayout()
-        stil = "padding: 6px; border: 1px solid #CBD5E0; border-radius: 4px;"
-
-        top_layout.addWidget(QLabel("Ay:"))
-        self.combo_ay = QComboBox()
-        self.combo_ay.setStyleSheet(stil)
-        self.combo_ay.addItems(AYLAR)
-        self.combo_ay.setCurrentIndex(QDate.currentDate().month() - 1)
-        self.combo_ay.currentIndexChanged.connect(self.onizleme_guncelle)
-        top_layout.addWidget(self.combo_ay)
-
-        top_layout.addWidget(QLabel("Yıl:"))
-        self.spin_yil = QSpinBox()
-        self.spin_yil.setRange(2020, 2050)
-        self.spin_yil.setValue(QDate.currentDate().year())
-        self.spin_yil.setStyleSheet(stil)
-        self.spin_yil.valueChanged.connect(self.onizleme_guncelle)
-        top_layout.addWidget(self.spin_yil)
+        self.donem = AyYilSecici()
+        self.donem.degisti.connect(lambda *_: self.onizleme_guncelle())
+        top_layout.addWidget(self.donem)
 
         top_layout.addStretch()
 
@@ -507,8 +495,7 @@ class AttendancePage(QWidget):
         self.onizleme.goster([c.resim(i, dpi=150) for i in range(len(c.sayfalar))])
 
     def cizici_olustur(self, guzergah_id):
-        return CizelgeCizici(veri_getir(guzergah_id, self.combo_ay.currentIndex() + 1,
-                                        self.spin_yil.value()))
+        return CizelgeCizici(veri_getir(guzergah_id, self.donem.ay(), self.donem.yil()))
 
     # ---------- Çıktı ----------
     def _secilenleri_al(self):
@@ -530,7 +517,7 @@ class AttendancePage(QWidget):
         secilen = self._secilenleri_al()
         if not secilen:
             return
-        ay_yil = f"{self.combo_ay.currentText()}_{self.spin_yil.value()}"
+        ay_yil = f"{self.donem.ay_adi()}_{self.donem.yil()}"
 
         ayri = False
         if len(secilen) > 1:
